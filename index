@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOLIO — Portfolio Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #090e14;
+    --surface: #0f1923;
+    --surface2: #131e2b;
+    --border: #1e2d3d;
+    --accent: #00d4aa;
+    --blue: #0096ff;
+    --red: #ff4757;
+    --green: #00d4aa;
+    --gold: #ffd32a;
+    --text: #e8f0fe;
+    --muted: #4a6280;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --radius: 12px;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; padding-bottom: 80px; }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 16px 28px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--blue));
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 700; font-size: 13px; color: #000;
+  }
+  .logo-name { font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: 3px; }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  #apiKeyBtn {
+    padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-family: var(--sans); font-size: 12px;
+    cursor: pointer; transition: all .2s;
+  }
+  #apiKeyBtn:hover { border-color: var(--accent); color: var(--accent); }
+  #apiKeyBtn.has-key { color: var(--green); border-color: rgba(0,212,170,.3); }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; background: rgba(255,255,255,.04); border-radius: 10px; padding: 4px; }
+  .tab {
+    padding: 7px 18px; border-radius: 7px; border: none; cursor: pointer;
+    font-family: var(--sans); font-size: 13px; font-weight: 500;
+    background: transparent; color: var(--muted); transition: all .2s;
+  }
+  .tab.active { background: var(--accent); color: #000; font-weight: 700; }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── MAIN ── */
+  main { max-width: 1340px; margin: 0 auto; padding: 24px 28px; }
+
+  /* ── SUMMARY CARDS ── */
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+  @media(max-width:800px) { .summary { grid-template-columns: 1fr 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+    position: relative; overflow: hidden; transition: border-color .2s, transform .15s;
+  }
+  .card:hover { border-color: rgba(0,212,170,.35); transform: translateY(-1px); }
+  .card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background: linear-gradient(90deg,var(--accent),var(--blue)); opacity:0; transition: opacity .2s; }
+  .card:hover::before { opacity:1; }
+  .card-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+  .card-value { font-family: var(--mono); font-size: 24px; font-weight: 700; }
+  .card-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .up { color: var(--green); } .down { color: var(--red); } .gold { color: var(--gold); }
+
+  /* ── SECTION HEADING ── */
+  .sh { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .sh::after { content:''; flex:1; height:1px; background: var(--border); }
+
+  /* ── ADD FORM ── */
+  .add-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 22px; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  .field input {
+    padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(255,255,255,.04); color: var(--text);
+    font-family: var(--sans); font-size: 14px; outline: none; transition: border-color .2s;
+    width: 130px;
+  }
+  .field input:focus { border-color: var(--accent); background: rgba(0,212,170,.05); }
+  .field input::placeholder { color: var(--muted); }
+  .field input[name=ticker] { width: 90px; font-family: var(--mono); text-transform: uppercase; }
+  .field input[name=shares] { width: 90px; }
+  .field input[type=date] { width: 150px; color-scheme: dark; }
+  .add-btn {
+    padding: 9px 22px; border-radius: 9px; border: none; cursor: pointer;
+    background: linear-gradient(135deg,var(--accent),var(--blue));
+    color: #000; font-family: var(--sans); font-size: 14px; font-weight: 700;
+    transition: opacity .2s, transform .1s; white-space: nowrap; align-self: flex-end;
+  }
+  .add-btn:hover { opacity: .9; transform: translateY(-1px); }
+
+  /* ── TOOLBAR ── */
+  .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+  .toolbar-right { display: flex; align-items: center; gap: 10px; }
+  .refresh-btn {
+    display: flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(255,255,255,.04);
+    color: var(--text); cursor: pointer; font-family: var(--sans); font-size: 12px; font-weight: 500;
+    transition: all .2s;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .refresh-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .spin { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .last-upd { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+  /* ── TABLE ── */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  thead th {
+    padding: 12px 16px; font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted); text-align: left;
+    background: rgba(255,255,255,.02); border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th.r, td.r { text-align: right; }
+  tbody tr { border-bottom: 1px solid rgba(30,45,61,.6); transition: background .15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,212,170,.04); }
+  td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
+  td.mono { font-family: var(--mono); font-size: 12px; }
+
+  .ticker-badge {
+    display: inline-block; padding: 4px 9px; border-radius: 7px;
+    background: rgba(0,212,170,.1); border: 1px solid rgba(0,212,170,.2);
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 1px;
+  }
+  .company-name { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .sector-pill {
+    display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600;
+    background: rgba(255,211,42,.1); color: var(--gold); border: 1px solid rgba(255,211,42,.2);
+    white-space: nowrap;
+  }
+  .del-btn {
+    padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--red); cursor: pointer; font-size: 12px; transition: all .15s;
+  }
+  .del-btn:hover { background: rgba(255,71,87,.12); border-color: var(--red); }
+
+  .empty-msg { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-msg .icon { font-size: 44px; margin-bottom: 14px; }
+  .empty-msg p { font-size: 14px; }
+
+  /* ── ANALYTICS ── */
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media(max-width:800px) { .analytics-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+  .chart-title { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+
+  /* donut chart */
+  .donut-wrap { display: flex; align-items: center; gap: 24px; }
+  .donut-svg { flex-shrink: 0; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .legend-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .legend-label { font-size: 12px; flex: 1; }
+  .legend-pct { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* bar chart */
+  .bar-item { margin-bottom: 12px; }
+  .bar-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .bar-track { height: 6px; background: rgba(255,255,255,.06); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width .6s ease; }
+
+  /* ── DIVIDENDS ── */
+  .div-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+  @media(max-width:800px) { .div-summary { grid-template-columns: 1fr 1fr; } }
+  .div-mini-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .div-mini-val { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--gold); margin-top: 8px; }
+  .div-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .div-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid rgba(30,45,61,.6); transition: background .15s; }
+  .div-row:last-child { border-bottom: none; }
+  .div-row:hover { background: rgba(0,212,170,.04); }
+  .div-left { display: flex; align-items: center; gap: 12px; }
+  .div-info .ticker { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
+  .div-info .meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .div-right { text-align: right; }
+  .div-annual { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--gold); }
+  .div-exdate { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px; width: 420px; max-width: 90vw;
+    transform: translateY(20px); transition: transform .2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h3 { font-family: var(--mono); font-size: 14px; color: var(--accent); margin-bottom: 6px; letter-spacing: 1px; }
+  .modal p { font-size: 12px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+  .modal a { color: var(--blue); text-decoration: none; }
+  .modal a:hover { text-decoration: underline; }
+  .modal input {
+    width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(255,255,255,.04); color: var(--text); font-family: var(--mono); font-size: 13px;
+    outline: none; margin-bottom: 14px;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-ghost { padding: 8px 18px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-family: var(--sans); font-size: 13px; }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-primary { padding: 8px 18px; border-radius: 8px; border: none; background: var(--accent); color: #000; cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 700; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 300;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 18px; font-size: 13px; box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    transform: translateY(60px); opacity: 0; transition: all .3s; pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.s { border-left: 3px solid var(--green); }
+  #toast.e { border-left: 3px solid var(--red); }
+
+  .pane { display: none; } .pane.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">PF</div>
+    <div>
+      <div class="logo-name">FOLIO</div>
+      <div class="logo-sub">PORTFOLIO MANAGER</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('portfolio')">Portfolio</button>
+    <button class="tab" onclick="switchTab('analytics')">Analytics</button>
+    <button class="tab" onclick="switchTab('dividends')">Dividends</button>
+  </div>
+  <div class="header-right">
+    <button id="apiKeyBtn" onclick="openApiModal()">⚙ API Key</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+  <!-- SUMMARY CARDS -->
+  <div class="summary">
+    <div class="card"><div class="card-label">Portfolio Value</div><div class="card-value" id="sumValue">—</div><div class="card-sub" id="sumPos">0 positions</div></div>
+    <div class="card"><div class="card-label">Total Invested</div><div class="card-value" id="sumCost">—</div><div class="card-sub">cost basis</div></div>
+    <div class="card"><div class="card-label">Total P&L</div><div class="card-value" id="sumPnl">—</div><div class="card-sub" id="sumPnlPct"></div></div>
+    <div class="card"><div class="card-label">Annual Dividends</div><div class="card-value gold" id="sumDiv">—</div><div class="card-sub">estimated / year</div></div>
+  </div>
+
+  <!-- PORTFOLIO PANE -->
+  <div id="pane-portfolio" class="pane active">
+    <div class="add-form">
+      <div class="sh">Add Position</div>
+      <div class="form-row">
+        <div class="field"><label>Ticker</label><input name="ticker" id="fTicker" placeholder="AAPL" maxlength="6"></div>
+        <div class="field"><label>Shares</label><input name="shares" id="fShares" type="number" min="0.0001" step="any" placeholder="10"></div>
+        <div class="field"><label>Buy Price ($)</label><input name="buyPrice" id="fBuyPrice" type="number" min="0" step="any" placeholder="150.00"></div>
+        <div class="field"><label>Buy Date</label><input id="fBuyDate" type="date"></div>
+        <button class="add-btn" onclick="addHolding()">+ Add Stock</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="sh" style="margin:0">Holdings</div>
+      <div class="toolbar-right">
+        <span class="last-upd" id="lastUpd" style="display:none"><span class="dot"></span><span id="lastUpdText"></span></span>
+        <button class="refresh-btn" id="refreshBtn" onclick="refreshPrices()">
+          <span id="refreshIcon">⟳</span> Refresh Prices
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Stock</th>
+            <th>Sector</th>
+            <th>Country</th>
+            <th class="r">Shares</th>
+            <th class="r">Buy Price</th>
+            <th class="r">Buy Date</th>
+            <th class="r">Current Price</th>
+            <th class="r">Market Value</th>
+            <th class="r">Cost Basis</th>
+            <th class="r">P&L ($)</th>
+            <th class="r">P&L (%)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="holdingsBody"></tbody>
+      </table>
+      <div id="emptyMsg" class="empty-msg" style="display:none">
+        <div class="icon">📊</div>
+        <p>Add your first stock above to get started!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS PANE -->
+  <div id="pane-analytics" class="pane">
+    <div id="analyticsEmpty" class="empty-msg" style="display:none"><div class="icon">📈</div><p>Add holdings to see analytics.</p></div>
+    <div id="analyticsContent">
+      <div class="analytics-grid">
+        <div class="chart-card">
+          <div class="chart-title">Sector Allocation</div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" id="sectorDonut" width="160" height="160" viewBox="0 0 160 160"></svg>
+            <div class="donut-legend" id="sectorLegend"></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Country Allocation</div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" id="countryDonut" width="160" height="160" viewBox="0 0 160 160"></svg>
+            <div class="donut-legend" id="countryLegend"></div>
+          </div>
+        </div>
+        <div class="chart-card" style="grid-column:1/-1">
+          <div class="chart-title">Holdings Allocation</div>
+          <div class="donut-wrap" style="justify-content:center">
+            <svg class="donut-svg" id="holdingsDonut" width="180" height="180" viewBox="0 0 180 180"></svg>
+            <div class="donut-legend" id="holdingsLegend" style="max-width:360px"></div>
+          </div>
+        </div>
+        <div class="chart-card" style="grid-column:1/-1">
+          <div class="chart-title">P&L by Position</div>
+          <div id="pnlBars"></div>
+          <p id="pnlNoPrices" style="color:var(--muted);font-size:12px;display:none">Refresh prices to see P&L bars.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIVIDENDS PANE -->
+  <div id="pane-dividends" class="pane">
+    <div id="divEmpty" class="empty-msg" style="display:none"><div class="icon">💰</div><p>Add holdings to see dividend info.</p></div>
+    <div id="divContent">
+      <div class="div-summary">
+        <div class="div-mini-card"><div class="card-label">Annual Income</div><div class="div-mini-val" id="divAnnual">—</div></div>
+        <div class="div-mini-card"><div class="card-label">Monthly Est.</div><div class="div-mini-val" id="divMonthly">—</div></div>
+        <div class="div-mini-card"><div class="card-label">Portfolio Yield</div><div class="div-mini-val" id="divYield" style="color:var(--text)">—</div></div>
+        <div class="div-mini-card"><div class="card-label">Paying Stocks</div><div class="div-mini-val" id="divPaying" style="color:var(--text)">—</div></div>
+      </div>
+      <div class="sh">Per Stock Breakdown</div>
+      <div class="div-table-wrap" id="divTable"></div>
+      <p style="color:var(--muted);font-size:11px;margin-top:12px" id="divNoPrices">Refresh prices in the Portfolio tab to load dividend data.</p>
+    </div>
+  </div>
+</main>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal">
+    <h3>FINNHUB API KEY</h3>
+    <p>
+      To fetch live prices, get a free API key from <a href="https://finnhub.io" target="_blank">finnhub.io</a> — no credit card needed, 60 calls/minute on the free tier.<br><br>
+      Your key is saved to <strong>localStorage</strong> in your browser only.
+    </p>
+    <input type="text" id="apiKeyInput" placeholder="Paste your Finnhub API key here…">
+    <div class="modal-btns">
+      <button class="btn-ghost" onclick="closeApiModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveApiKey()">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────────────
+let holdings = JSON.parse(localStorage.getItem('folio_holdings') || '[]');
+let prices   = JSON.parse(localStorage.getItem('folio_prices')   || '{}');
+let apiKey   = localStorage.getItem('folio_apikey') || '';
+let lastUpdated = null;
+
+// ── SECTOR COLORS ─────────────────────────────────────────────────────────────
+const SECTOR_COLORS = {
+  Technology:'#00d4aa', Healthcare:'#0096ff', Finance:'#ffd32a',
+  Energy:'#ff6b35', Consumer:'#a55eea', Industrials:'#26de81',
+  Utilities:'#45aaf2', 'Real Estate':'#fd9644', Materials:'#fc5c65',
+  Communication:'#4ecdc4', Other:'#778ca3'
+};
+const COUNTRY_COLORS = {
+  'United States':'#0096ff','US':'#0096ff',
+  'United Kingdom':'#ff4757','UK':'#ff4757',
+  'China':'#ffd32a',
+  'Japan':'#ff6b35',
+  'Germany':'#00d4aa',
+  'France':'#a55eea',
+  'Canada':'#fc5c65',
+  'Switzerland':'#26de81',
+  'Australia':'#fd9644',
+  'Netherlands':'#4ecdc4',
+  'Sweden':'#45aaf2',
+  'South Korea':'#e84393',
+  'India':'#ff9f43',
+  'Brazil':'#1dd1a1',
+  'Ireland':'#54a0ff',
+};
+const FLAGS = {
+  'United States':'🇺🇸','United Kingdom':'🇬🇧','China':'🇨🇳','Japan':'🇯🇵',
+  'Germany':'🇩🇪','France':'🇫🇷','Canada':'🇨🇦','Switzerland':'🇨🇭',
+  'Australia':'🇦🇺','Netherlands':'🇳🇱','Sweden':'🇸🇪','South Korea':'🇰🇷',
+  'India':'🇮🇳','Brazil':'🇧🇷','Ireland':'🇮🇪','Denmark':'🇩🇰','Norway':'🇳🇴',
+  'Italy':'🇮🇹','Spain':'🇪🇸','Hong Kong':'🇭🇰','Singapore':'🇸🇬','Taiwan':'🇹🇼',
+  'Israel':'🇮🇱','Mexico':'🇲🇽','South Africa':'🇿🇦','Russia':'🇷🇺',
+  'Saudi Arabia':'🇸🇦','UAE':'🇦🇪','Portugal':'🇵🇹','Finland':'🇫🇮','Belgium':'🇧🇪',
+};
+const PALETTE = ['#00d4aa','#0096ff','#ffd32a','#ff6b35','#a55eea','#26de81','#45aaf2','#fd9644','#fc5c65','#4ecdc4','#778ca3'];
+
+// ── SAVE ─────────────────────────────────────────────────────────────────────
+function save() {
+  localStorage.setItem('folio_holdings', JSON.stringify(holdings));
+  localStorage.setItem('folio_prices', JSON.stringify(prices));
+}
+
+// ── FORMATTING ────────────────────────────────────────────────────────────────
+const f$ = n => n == null ? '—' : '$' + Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fP = n => n == null ? '—' : (n>=0?'+':'')+Number(n).toFixed(2)+'%';
+const fD = d => d ? new Date(d+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+// ── ENRICHED ─────────────────────────────────────────────────────────────────
+function enriched() {
+  return holdings.map(h => {
+    const p = prices[h.ticker] || {};
+    const cp = p.currentPrice || null;
+    const cost = h.shares * h.buyPrice;
+    const val  = cp ? h.shares * cp : null;
+    const pnl  = val != null ? val - cost : null;
+    const pnlP = pnl != null ? (pnl/cost)*100 : null;
+    const annDiv = p.dividendPerShare ? h.shares * p.dividendPerShare : 0;
+    return {...h, ...p, currentPrice:cp, cost, val, pnl, pnlP, annDiv};
+  });
+}
+
+// ── RENDER SUMMARY ────────────────────────────────────────────────────────────
+function renderSummary() {
+  const rows = enriched();
+  const totalCost = rows.reduce((s,h)=>s+h.cost,0);
+  const totalVal  = rows.reduce((s,h)=>s+(h.val??h.cost),0);
+  const totalPnl  = rows.reduce((s,h)=>s+(h.pnl??0),0);
+  const totalPnlP = totalCost ? (totalPnl/totalCost)*100 : 0;
+  const totalDiv  = rows.reduce((s,h)=>s+h.annDiv,0);
+
+  document.getElementById('sumValue').textContent = f$(totalVal);
+  document.getElementById('sumCost').textContent  = f$(totalCost);
+  document.getElementById('sumPos').textContent   = `${holdings.length} position${holdings.length!==1?'s':''}`;
+
+  const pnlEl = document.getElementById('sumPnl');
+  pnlEl.textContent = f$(totalPnl);
+  pnlEl.className = 'card-value ' + (totalPnl>=0?'up':'down');
+  document.getElementById('sumPnlPct').textContent = fP(totalPnlP);
+  document.getElementById('sumPnlPct').className = totalPnl>=0?'up':'down';
+
+  document.getElementById('sumDiv').textContent = f$(totalDiv);
+}
+
+// ── RENDER HOLDINGS TABLE ─────────────────────────────────────────────────────
+function renderTable() {
+  const rows = enriched();
+  const body = document.getElementById('holdingsBody');
+  const empty = document.getElementById('emptyMsg');
+
+  if (!rows.length) { body.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+
+  body.innerHTML = rows.map(h => `
+    <tr>
+      <td>
+        <div class="ticker-badge">${esc(h.ticker)}</div>
+        <div class="company-name">${esc(h.name||'')}</div>
+      </td>
+      <td>${h.sector?`<span class="sector-pill">${esc(h.sector)}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
+      <td style="font-size:13px">${h.country?`${FLAGS[h.country]||'🌐'} <span style="font-size:12px">${esc(h.country)}</span>`:'<span style="color:var(--muted)">—</span>'}</td>
+      <td class="r mono">${h.shares}</td>
+      <td class="r mono">${f$(h.buyPrice)}</td>
+      <td class="r" style="font-size:12px">${fD(h.buyDate)}</td>
+      <td class="r mono">${h.currentPrice?f$(h.currentPrice):'<span style="color:var(--muted)">—</span>'}</td>
+      <td class="r mono">${h.val?f$(h.val):'<span style="color:var(--muted)">—</span>'}</td>
+      <td class="r mono">${f$(h.cost)}</td>
+      <td class="r mono ${h.pnl==null?'':h.pnl>=0?'up':'down'}">${h.pnl!=null?f$(h.pnl):'<span style="color:var(--muted)">—</span>'}</td>
+      <td class="r mono ${h.pnlP==null?'':h.pnlP>=0?'up':'down'}">${h.pnlP!=null?fP(h.pnlP):'<span style="color:var(--muted)">—</span>'}</td>
+      <td><button class="del-btn" onclick="removeHolding(${h.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+// ── RENDER ANALYTICS ─────────────────────────────────────────────────────────
+function renderAnalytics() {
+  const rows = enriched();
+  const totalVal = rows.reduce((s,h)=>s+(h.val??h.cost),0);
+  document.getElementById('analyticsEmpty').style.display = rows.length?'none':'block';
+  document.getElementById('analyticsContent').style.display = rows.length?'block':'none';
+  if (!rows.length) return;
+
+  // sector map
+  const sMap={};
+  rows.forEach(h=>{const s=h.sector||'Other'; sMap[s]=(sMap[s]||0)+(h.val??h.cost);});
+  const sData=Object.entries(sMap).map(([n,v])=>({n,v})).sort((a,b)=>b.v-a.v);
+  drawDonut('sectorDonut','sectorLegend',sData,totalVal,i=>SECTOR_COLORS[sData[i].n]||PALETTE[i%PALETTE.length]);
+
+  // country map
+  const cMap={};
+  rows.forEach(h=>{const c=h.country||'Unknown'; cMap[c]=(cMap[c]||0)+(h.val??h.cost);});
+  const cData=Object.entries(cMap).map(([n,v])=>({n,v})).sort((a,b)=>b.v-a.v);
+  drawDonut('countryDonut','countryLegend',cData,totalVal,i=>COUNTRY_COLORS[cData[i].n]||PALETTE[i%PALETTE.length],true);
+
+  // holdings map
+  const hData=rows.map(h=>({n:h.ticker,v:h.val??h.cost})).sort((a,b)=>b.v-a.v);
+  drawDonut('holdingsDonut','holdingsLegend',hData,totalVal,i=>PALETTE[i%PALETTE.length],false,90,62);
+
+  // pnl bars
+  const barsEl=document.getElementById('pnlBars');
+  const noPrices=document.getElementById('pnlNoPrices');
+  const withPnl=rows.filter(h=>h.pnl!=null).sort((a,b)=>b.pnl-a.pnl);
+  if(!withPnl.length){barsEl.innerHTML='';noPrices.style.display='block';}
+  else {
+    noPrices.style.display='none';
+    const maxAbs=Math.max(...withPnl.map(h=>Math.abs(h.pnlP||0)),1);
+    barsEl.innerHTML=withPnl.map(h=>`
+      <div class="bar-item">
+        <div class="bar-header">
+          <span style="font-family:var(--mono);color:var(--accent);font-size:12px">${esc(h.ticker)}
+            <span style="color:var(--muted);font-weight:300;font-family:var(--sans)"> ${esc(h.name||'')}</span>
+          </span>
+          <span class="${h.pnl>=0?'up':'down'}" style="font-family:var(--mono);font-size:12px">${f$(h.pnl)} (${fP(h.pnlP)})</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${Math.abs(h.pnlP||0)/maxAbs*100}%;background:${h.pnl>=0?'var(--green)':'var(--red)'}"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ── DONUT CHART ───────────────────────────────────────────────────────────────
+function drawDonut(svgId, legendId, data, total, colorFn, showFlags=false, cx=80, ri=44) {
+  const svg=document.getElementById(svgId);
+  const leg=document.getElementById(legendId);
+  const size=cx*2, r=cx-14;
+  svg.setAttribute('width',size); svg.setAttribute('height',size);
+  svg.setAttribute('viewBox',`0 0 ${size} ${size}`);
+  let angle=-Math.PI/2;
+  let paths='';
+  data.forEach((d,i)=>{
+    if(!d.v||!total) return;
+    const slice=(d.v/total)*2*Math.PI;
+    if(slice<0.001) return;
+    const end=angle+slice;
+    const x1=cx+r*Math.cos(angle),  y1=cx+r*Math.sin(angle);
+    const x2=cx+r*Math.cos(end),    y2=cx+r*Math.sin(end);
+    const xi1=cx+ri*Math.cos(end),  yi1=cx+ri*Math.sin(end);
+    const xi2=cx+ri*Math.cos(angle),yi2=cx+ri*Math.sin(angle);
+    const large=slice>Math.PI?1:0;
+    const col=colorFn(i);
+    paths+=`<path d="M${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} L${xi1},${yi1} A${ri},${ri} 0 ${large},0 ${xi2},${yi2} Z" fill="${col}" opacity="0.88" style="transition:opacity .2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.88"/>`;
+    angle=end;
+  });
+  svg.innerHTML=paths;
+  leg.innerHTML=data.map((d,i)=>{
+    const pct=total?(d.v/total*100).toFixed(1):0;
+    const flag=showFlags?(FLAGS[d.n]||'🌐')+' ':'';
+    return `<div class="legend-row">
+      <div class="legend-dot" style="background:${colorFn(i)}"></div>
+      <span class="legend-label">${flag}${esc(d.n)}</span>
+      <span class="legend-pct">${pct}%</span>
+    </div>`;
+  }).join('');
+}
+
+// ── RENDER DIVIDENDS ─────────────────────────────────────────────────────────
+function renderDividends() {
+  const rows=enriched();
+  const totalVal=rows.reduce((s,h)=>s+(h.val??h.cost),0);
+  document.getElementById('divEmpty').style.display=rows.length?'none':'block';
+  document.getElementById('divContent').style.display=rows.length?'block':'none';
+  if(!rows.length) return;
+
+  const totalDiv=rows.reduce((s,h)=>s+h.annDiv,0);
+  const paying=rows.filter(h=>h.annDiv>0).length;
+  document.getElementById('divAnnual').textContent=f$(totalDiv);
+  document.getElementById('divMonthly').textContent=f$(totalDiv/12);
+  document.getElementById('divYield').textContent=totalVal?(totalDiv/totalVal*100).toFixed(2)+'%':'—';
+  document.getElementById('divPaying').textContent=paying+' / '+rows.length;
+
+  const hasPriceData=rows.some(h=>h.currentPrice);
+  document.getElementById('divNoPrices').style.display=hasPriceData?'none':'block';
+
+  document.getElementById('divTable').innerHTML=rows.map(h=>`
+    <div class="div-row">
+      <div class="div-left">
+        <div class="ticker-badge">${esc(h.ticker)}</div>
+        <div class="div-info">
+          <div class="ticker">${esc(h.name||h.ticker)}</div>
+          <div class="meta">${h.shares} shares × ${h.dividendPerShare?f$(h.dividendPerShare)+'/share/yr':'no dividend data'}</div>
+        </div>
+      </div>
+      <div class="div-right">
+        <div class="div-annual">${h.annDiv?f$(h.annDiv)+'/yr':'—'}</div>
+        <div class="div-exdate">${h.nextExDividendDate?'Ex-div: '+fD(h.nextExDividendDate):h.dividendYield?'Yield: '+h.dividendYield+'%':'—'}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderSummary();
+  renderTable();
+  renderAnalytics();
+  renderDividends();
+}
+
+// ── ADD HOLDING ───────────────────────────────────────────────────────────────
+function addHolding() {
+  const ticker   = document.getElementById('fTicker').value.trim().toUpperCase();
+  const shares   = parseFloat(document.getElementById('fShares').value);
+  const buyPrice = parseFloat(document.getElementById('fBuyPrice').value);
+  const buyDate  = document.getElementById('fBuyDate').value;
+  if (!ticker||!shares||!buyPrice||!buyDate) { toast('Fill in all fields','e'); return; }
+  holdings.push({ id: Date.now(), ticker, shares, buyPrice, buyDate });
+  save(); renderAll();
+  document.getElementById('fTicker').value='';
+  document.getElementById('fShares').value='';
+  document.getElementById('fBuyPrice').value='';
+  toast(ticker+' added!','s');
+}
+
+// ── REMOVE ────────────────────────────────────────────────────────────────────
+function removeHolding(id) {
+  holdings=holdings.filter(h=>h.id!==id);
+  save(); renderAll();
+}
+
+// ── REFRESH PRICES via FINNHUB ────────────────────────────────────────────────
+async function refreshPrices() {
+  if (!apiKey) { openApiModal(); return; }
+  if (!holdings.length) { toast('Add holdings first','e'); return; }
+
+  const btn=document.getElementById('refreshBtn');
+  const icon=document.getElementById('refreshIcon');
+  btn.disabled=true;
+  icon.className='spin'; icon.textContent='⟳';
+
+  const tickers=[...new Set(holdings.map(h=>h.ticker))];
+  let fetched=0, failed=0;
+
+  await Promise.all(tickers.map(async ticker=>{
+    try {
+      // Quote
+      const q=await fetch(`https://finnhub.io/api/v1/quote?symbol=${ticker}&token=${apiKey}`).then(r=>r.json());
+      // Profile
+      const p=await fetch(`https://finnhub.io/api/v1/stock/profile2?symbol=${ticker}&token=${apiKey}`).then(r=>r.json());
+      // Basic financials (for dividend)
+      const f=await fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${ticker}&metric=all&token=${apiKey}`).then(r=>r.json());
+      // Dividends calendar
+      const today=new Date().toISOString().slice(0,10);
+      const future=new Date(Date.now()+365*86400000).toISOString().slice(0,10);
+      const d=await fetch(`https://finnhub.io/api/v1/stock/dividend?symbol=${ticker}&from=${today}&to=${future}&token=${apiKey}`).then(r=>r.json());
+
+      const metric=f.metric||{};
+      const nextDiv=Array.isArray(d)&&d.length?d.sort((a,b)=>a.date.localeCompare(b.date))[0]:null;
+      const annualDiv = metric['dividendPerShareAnnual'] || metric['currentDividendYieldTTM']
+        ? (metric['dividendPerShareAnnual'] || (q.c * (metric['currentDividendYieldTTM']||0)/100))
+        : 0;
+
+      prices[ticker]={
+        currentPrice: q.c||null,
+        name: p.name||ticker,
+        sector: mapSector(p.finnhubIndustry||''),
+        country: mapCountry(p.country||''),
+        dividendPerShare: annualDiv||0,
+        dividendYield: metric['currentDividendYieldTTM']||0,
+        nextExDividendDate: nextDiv?nextDiv.date:null,
+      };
+      fetched++;
+    } catch(e) { failed++; }
+  }));
+
+  save(); renderAll();
+  lastUpdated=new Date();
+  document.getElementById('lastUpd').style.display='flex';
+  document.getElementById('lastUpdText').textContent='Updated '+lastUpdated.toLocaleTimeString();
+  btn.disabled=false;
+  icon.className=''; icon.textContent='⟳';
+  toast(fetched+' stock'+(fetched!==1?'s':'')+' updated'+(failed?', '+failed+' failed':''),'s');
+}
+
+// ── SECTOR MAPPING ────────────────────────────────────────────────────────────
+function mapSector(industry) {
+  if(!industry) return 'Other';
+  const i=industry.toLowerCase();
+  if(i.includes('tech')||i.includes('software')||i.includes('semiconductor')||i.includes('internet')) return 'Technology';
+  if(i.includes('health')||i.includes('pharma')||i.includes('biotech')||i.includes('medical')) return 'Healthcare';
+  if(i.includes('bank')||i.includes('financ')||i.includes('insur')||i.includes('invest')||i.includes('asset')) return 'Finance';
+  if(i.includes('oil')||i.includes('gas')||i.includes('energy')||i.includes('coal')) return 'Energy';
+  if(i.includes('retail')||i.includes('consumer')||i.includes('food')||i.includes('beverage')||i.includes('apparel')) return 'Consumer';
+  if(i.includes('manufactur')||i.includes('industri')||i.includes('aerospace')||i.includes('defense')) return 'Industrials';
+  if(i.includes('util')||i.includes('electric')||i.includes('water')||i.includes('gas distribut')) return 'Utilities';
+  if(i.includes('real estate')||i.includes('reit')) return 'Real Estate';
+  if(i.includes('material')||i.includes('chemical')||i.includes('mining')||i.includes('metal')) return 'Materials';
+  if(i.includes('communic')||i.includes('media')||i.includes('telecom')) return 'Communication';
+  return 'Other';
+}
+
+// ── COUNTRY MAPPING ───────────────────────────────────────────────────────────
+function mapCountry(raw) {
+  if (!raw) return 'Unknown';
+  // Finnhub returns ISO2 codes or full names — normalise common ones
+  const map = {
+    'US':'United States','GB':'United Kingdom','CN':'China','JP':'Japan',
+    'DE':'Germany','FR':'France','CA':'Canada','CH':'Switzerland',
+    'AU':'Australia','NL':'Netherlands','SE':'Sweden','KR':'South Korea',
+    'IN':'India','BR':'Brazil','IE':'Ireland','DK':'Denmark','NO':'Norway',
+    'IT':'Italy','ES':'Spain','HK':'Hong Kong','SG':'Singapore','TW':'Taiwan',
+    'IL':'Israel','MX':'Mexico','ZA':'South Africa','RU':'Russia',
+    'SA':'Saudi Arabia','AE':'UAE','PT':'Portugal','FI':'Finland','BE':'Belgium',
+  };
+  return map[raw.toUpperCase()] || raw;
+}
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const tabs=['portfolio','analytics','dividends'];
+    t.classList.toggle('active',tabs[i]===tab);
+  });
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+tab).classList.add('active');
+  if(tab==='analytics') renderAnalytics();
+  if(tab==='dividends') renderDividends();
+}
+
+// ── API KEY MODAL ─────────────────────────────────────────────────────────────
+function openApiModal() {
+  document.getElementById('apiKeyInput').value=apiKey;
+  document.getElementById('apiModal').classList.add('open');
+}
+function closeApiModal() {
+  document.getElementById('apiModal').classList.remove('open');
+}
+function saveApiKey() {
+  const k=document.getElementById('apiKeyInput').value.trim();
+  apiKey=k;
+  localStorage.setItem('folio_apikey',k);
+  closeApiModal();
+  updateApiBtn();
+  toast('API key saved!','s');
+}
+function updateApiBtn() {
+  const btn=document.getElementById('apiKeyBtn');
+  if(apiKey){btn.textContent='✓ API Key Set';btn.classList.add('has-key');}
+  else{btn.textContent='⚙ API Key';btn.classList.remove('has-key');}
+}
+
+// close modal on overlay click
+document.getElementById('apiModal').addEventListener('click',function(e){
+  if(e.target===this) closeApiModal();
+});
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg,type='s'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='show '+type;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.className='';},3000);
+}
+
+// ── KEYBOARD SHORTCUT ─────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.activeElement.closest('.add-form')) addHolding();
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+updateApiBtn();
+renderAll();
+</script>
+</body>
+</html>
